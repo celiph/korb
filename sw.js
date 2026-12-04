@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar.
 // Bei Änderungen an der App die Versionsnummer erhöhen, damit Handys die neue Version laden.
-const CACHE = 'korb-kassieren-v15';
+const CACHE = 'korb-kassieren-v16';
 const FILES = [
   './',
   './index.html',
