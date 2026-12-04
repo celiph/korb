@@ -105,9 +105,12 @@ form.add .btn{height:52px}
   .st.on{background:var(--main);border-color:var(--main);color:#fff}
   .st.on::before{content:"✓";background:rgba(255,255,255,.2);color:#fff}
   .st.got{opacity:.55}
-  .editing .st{border-style:dashed}
-  .editing .st::before{content:"×";background:none;color:var(--red);font-size:20px;font-weight:500}
-  .editing .st:hover{border-color:var(--red)}
+  .editing .st{border-style:dashed;cursor:default;padding-right:4px}
+  .editing .st::before{display:none}
+  .editing .st:hover{border-color:var(--line)}
+  .st .name{flex:1}
+  .stx{flex:none;width:40px;height:40px;margin-left:auto;border:0;border-radius:10px;background:none;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+  .stx:hover{color:var(--red);background:var(--soft)}
   .editing .st.on{background:var(--bg);color:var(--ink);border-color:var(--line)}
   .newart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;margin:0 0 6px}
   .newart input,.newart select{height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink)}
@@ -144,7 +147,7 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 .empty strong{display:block;font:700 22px Outfit,sans-serif;color:var(--ink);margin-bottom:4px}
 .lnk{display:block;margin:14px 0 0 auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:15px}
 .lnk:hover{color:var(--main)}
-.lnks{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
+.lnks{display:flex;flex-direction:column;align-items:flex-end;gap:0;margin-top:14px}
 .lnks .lnk{margin:0}
 .lnk.warn{color:var(--red);font-weight:600}
 </style>
@@ -188,30 +191,30 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 </main>
 
 <style>
-.toast{position:fixed;z-index:6;left:50%;bottom:104px;transform:translate(-50%,260px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:8px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px)}
+.toast{position:fixed;z-index:6;left:50%;bottom:88px;transform:translate(-50%,260px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:8px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px)}
 .toast.show{transform:translate(-50%,0)}
 .toast span{flex:1}
 .toast button{flex:none;min-height:40px;border:0;border-radius:8px;padding:0 12px;background:var(--main);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
 .toast button.ghost{background:transparent;color:var(--bg);text-decoration:underline}
 .toast{width:max-content}@media(max-width:480px){.toast{width:calc(100vw - 32px);font-size:14px}}
-.foot{height:130px;color:var(--mute);font-size:13px}
+.foot{height:110px;color:var(--mute);font-size:13px}
 </style>
 <style>
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06)}
 .dwrap{display:flex;max-width:760px;margin:0 auto;padding-left:max(4vw,12px)}
-.fix{display:flex;flex:none;border-right:1px solid var(--line);margin:8px 0 10px;padding-right:4px}
-.dk.home{position:relative;width:82px}
+.fix{display:flex;flex:none;border-right:1px solid var(--line);margin:6px 0 8px;padding-right:4px}
+.dk.home{position:relative;width:76px}
 .fix .sep{flex:none;width:1px;background:var(--line);margin:0 4px}
-.dk.home b{position:absolute;top:6px;left:calc(50% + 10px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--main);color:#fff;font:600 12px/20px Inter,sans-serif;text-align:center}
+.dk.home b{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--main);color:#fff;font:600 11px/18px Inter,sans-serif;text-align:center}
 .dk.home b:empty{display:none}
-.dock .rail{flex:1;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:8px max(4vw,12px) 10px 8px;scrollbar-width:none}
+.dock .rail{flex:1;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:6px max(4vw,12px) 8px 8px;scrollbar-width:none}
 .fix .dk{padding-block:4px}
 .dock .rail::-webkit-scrollbar{display:none}
-.dk{flex:none;scroll-snap-align:start;width:84px;display:grid;justify-items:center;gap:4px;padding:4px 2px;border:0;background:none;cursor:pointer;border-radius:12px}
+.dk{flex:none;scroll-snap-align:start;width:74px;display:grid;justify-items:center;gap:3px;padding:3px 2px;border:0;background:none;cursor:pointer;border-radius:12px}
 .dk:hover{background:var(--soft)}
-.dk i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--main);border:2px solid transparent;transition:.15s}
+.dk i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--main);border:2px solid transparent;transition:.15s}
 .dk.on i{background:var(--main);color:#fff}
-.dk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dk span{font-size:13px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dk.add i{border:2px dashed var(--line);background:none;color:var(--mute)}
 .card{scroll-margin:16px 0 110px}
@@ -235,8 +238,7 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 const AISLES = [
   {id:'obst', name:'Obst & Gemüse', c:'#3f9b4f', k:'apfel äpfel banane birne tomate gurke salat zwiebel kartoffel möhre karotte paprika zitrone avocado beere traube spinat brokkoli knoblauch kräuter basilikum petersilie zucchini aubergine champignon pilz'},
   {id:'brot', name:'Brot & Backwaren', c:'#c98a3a', k:'brot brötchen toast baguette croissant brezel'},
-  {id:'kuehl', name:'Milchprodukte', c:'#4f8fd6', k:'milch käse joghurt butter sahne quark ei eier frischkäse mozzarella parmesan hafermilch tofu schmand crème'},
-  {id:'fleisch', name:'Kühlregal', c:'#d6564f', k:'hähnchen huhn hack rind schwein wurst schinken lachs fisch salami speck'},
+  {id:'fleisch', name:'Kühlregal', c:'#d6564f', k:'milch käse joghurt butter sahne quark ei eier frischkäse mozzarella parmesan hafermilch tofu schmand crème hähnchen huhn hack rind schwein wurst schinken lachs fisch salami speck'},
   {id:'vorrat', name:'Vorrat', c:'#a07a52', k:'mehl zucker reis nudeln pasta spaghetti lasagneplatten öl essig salz pfeffer müsli haferflocken kaffee tee honig marmelade linsen bohnen tomatensoße passierte tomatenmark konserve brühe gewürz curry kokosmilch waschmittel weichspüler batterien pflaster tabletten glühbirne'},
   {id:'tk', name:'Tiefkühl', c:'#6ab7c8', k:'tk tiefkühl pizza eis erbsen pommes'},
   {id:'getraenke', name:'Getränke', c:'#8a6fd1', k:'wasser saft bier wein cola limo sprudel'},
@@ -250,7 +252,7 @@ const UNITS = 'g|kg|ml|l|el|tl|stk|stück|pck|packung|dose|dosen|flasche|flasche
 /* ========== 2. Zustand & Speicherung ========== */
 const uid = () => Math.random().toString(36).slice(2, 10);
 const seedItems = () => [
-  {id:uid(), name:'Milch', qty:'2', unit:'l', aisle:'kuehl', done:false},
+  {id:uid(), name:'Milch', qty:'2', unit:'l', aisle:'fleisch', done:false},
   {id:uid(), name:'Äpfel', qty:'1', unit:'kg', aisle:'obst', done:false},
   {id:uid(), name:'Vollkornbrot', qty:'', unit:'', aisle:'brot', done:true},
   {id:uid(), name:'Nudeln', qty:'500', unit:'g', aisle:'vorrat', done:false},
@@ -356,6 +358,8 @@ function renderStaples() {
   const status = s => { const i = findOnList(parse(s).name); return !i ? '' : i.done ? 'got' : 'on'; };
   const chip = idx => {
     const s = state.staples[idx], st = staplesEdit ? '' : status(s);
+    // Bearbeiten: nur das × entfernt den Artikel
+    if (staplesEdit) return `<div class="st"><span class="name">${esc(parse(s).name)}</span><button class="stx" data-st-del="${idx}" type="button" aria-label="${esc(parse(s).name)} entfernen">×</button></div>`;
     return `<button class="st ${st}" data-st="${idx}" aria-pressed="${st === 'on'}"
       aria-label="${esc(s)}${staplesEdit ? ' entfernen' : st === 'on' ? ' von der Liste nehmen' : ' auf die Liste setzen'}">${esc(parse(s).name)}</button>`;
   };
@@ -368,8 +372,7 @@ function renderStaples() {
       <input id="stInput" placeholder="Neuer Artikel" enterkeyhint="enter" autocomplete="off">
       <label for="stCat" class="vh">Kategorie</label>
       <select id="stCat">${AISLES.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
-      <button class="tool" data-st-add type="button">Hinzufügen</button></div>
-      <div class="shint" style="margin-bottom:14px">Artikel antippen, um ihn zu entfernen.</div>` : '')
+      <button class="tool" data-st-add type="button">Hinzufügen</button></div>` : '')
     + (groups.length ? groups.map(({a, idx}) => `
       <div class="sgroup" data-cat="${a.id}"><h2 class="cat">${esc(a.name)}</h2>
       <div class="sgrid">${idx.map(chip).join('')}</div></div>`).join('')
@@ -616,10 +619,11 @@ document.addEventListener('click', e => {
     setView(o.dataset.open === 'new' ? 'neu' : 'r-' + o.dataset.open);
     return;
   }
-  const s = e.target.closest('[data-st],[data-st-all],[data-st-edit],[data-st-add]');
+  const s = e.target.closest('[data-st],[data-st-del],[data-st-all],[data-st-edit],[data-st-add]');
   if (s) {
     const d = s.dataset;
-    if ('stEdit' in d) { staplesEdit = !staplesEdit; catTouched = false; if (staplesEdit) focusSel = '#stInput'; render(); }
+    if (d.stDel) { removeStaple(+d.stDel); return; }
+    if ('stEdit' in d) { staplesEdit = !staplesEdit; catTouched = false; render(); }
     else if ('stAdd' in d) addStaple();
     else if ('stAll' in d) {
       const todo = state.staples.filter(x => !findOnList(parse(x).name));
@@ -628,7 +632,6 @@ document.addEventListener('click', e => {
     }
     else if (d.st) {
       const name = state.staples[+d.st];
-      if (staplesEdit) { removeStaple(+d.st); return; }
       const it = findOnList(parse(name).name);
       if (it && !it.done) state.items = state.items.filter(x => x !== it);
       else { const p = parse(name); p.aisle = catOf(name); upsert(p); }
@@ -637,7 +640,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-back]')) { setView('liste'); return; }
-  if (e.target.closest('[data-goadd]')) { setView('hinzufuegen'); focusSel = '#addInput'; render(); return; }
+  if (e.target.closest('[data-goadd]')) { setView('hinzufuegen'); return; }   // ohne Autofokus: Tastatur öffnet sich erst beim Antippen des Felds
   if (e.target.closest('[data-copy]')) { copyList(); return; }
   const w = e.target.closest('[data-wipe]');
   if (w) {
