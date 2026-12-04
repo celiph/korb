@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korb kassieren</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1220" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Korb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, schnell, alltagstauglich – ein Werkzeug, das mitten im Einkauf funktioniert
+   IDEA: der Laden selbst – die Liste ist nach Gängen sortiert; Rezepte sind Karteikarten, die Zutaten in den Wagen legen
+   PICTURE: die Liste bzw. die Rezeptkarten sind das Bild; oben Reiter und Eingabe
+   COLOUR and TYPE: Minimal – Weiß/Nacht, Blau nur als Akzent, Tomatenrot als Akzent; Outfit + Inter
+   LAYOUT: eine Spalte bis 760px, Kopfband in Grün mit Reitern, darunter die aktive Ansicht */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0c1220);--ink:light-dark(#111a2c,#e7edf7);--mute:light-dark(#5a677b,#98a7bd);
+  --line:light-dark(#e1e8f2,#222e45);--soft:light-dark(#eff4fb,#151e30);
+  --main:light-dark(#1d5fbf,#3b7fe0);--on:#fff;--red:light-dark(#e0452b,#ff6a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+.vh{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--bg);color:var(--ink);padding:28px 0 20px;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(30px,6vw,44px)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 6px -10px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#fff;font-weight:600;cursor:pointer}
+.back[hidden]{display:none}
+.trow[hidden]{display:none}
+.trow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ricons{display:flex;gap:4px;flex:none;margin-top:-4px}
+.ricons[hidden]{display:none}
+.ic{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ic:hover{border-color:var(--main);color:var(--main)}
+.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.back:hover{background:rgba(255,255,255,.15)}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;color:var(--mute);font-size:15px}
+.bar{height:6px;border-radius:6px;background:var(--soft);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--main);border-radius:8px;transition:width .3s}
+form.add{display:flex;gap:8px;margin-top:16px}
+#addHead form.add{margin-top:0}
+form.add input{flex:1;height:52px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font-size:16px;background:var(--soft);color:var(--ink)}
+form.add input:focus{border-color:var(--main);background:var(--bg);outline:none}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600;cursor:pointer}
+form.add .btn{height:52px}
+.hint{font-size:13px;opacity:.85;margin-top:8px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="trow" id="trow"><h1 id="title">Einkaufsliste</h1><div class="ricons" id="ricons" hidden></div></div>
+    <div id="listHead">
+      <div class="meta"><span id="count">Lädt …</span><span id="cartInfo"></span></div>
+      <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+    </div>
+    <div id="addHead" hidden>
+      <form class="add" id="addForm" autocomplete="off">
+        <label for="addInput" class="vh">Artikel hinzufügen</label>
+        <input id="addInput" placeholder="Neuer Artikel" enterkeyhint="done">
+        <button class="btn" type="submit">Hinzufügen</button>
+      </form>
+    </div>
+    <div id="recipeHead" hidden>
+      <div class="meta"><span id="recipeMeta"></span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.aisle h2{font-size:15px;font-family:Inter,sans-serif;font-weight:600;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+.tool{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.tool:hover:not(:disabled){border-color:var(--main)}
+.tool:disabled{opacity:.4;cursor:default}
+</style>
+<main class="wrap" id="view-liste">
+  <style>
+  .staples{padding:18px 0 6px}
+  .sgroup{margin-bottom:18px}
+.cat{display:flex;align-items:center;gap:8px;font:600 15px Inter,sans-serif;color:var(--mute)}
+.cat b{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .shead h2{font-size:20px}
+  .shead .acts{display:flex;gap:6px}
+  .shead .tool{min-height:40px}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+  .st{position:relative;min-height:48px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+  .st::before{content:"+";flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--main);font-weight:700}
+  .st:hover{border-color:var(--main)}
+  .st.on{background:var(--main);border-color:var(--main);color:#fff}
+  .st.on::before{content:"✓";background:rgba(255,255,255,.2);color:#fff}
+  .st.got{opacity:.55}
+  .editing .st{border-style:dashed}
+  .editing .st::before{content:"×";background:none;color:var(--red);font-size:20px;font-weight:500}
+  .editing .st:hover{border-color:var(--red)}
+  .editing .st.on{background:var(--bg);color:var(--ink);border-color:var(--line)}
+  .newart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;margin:0 0 6px}
+  .newart input,.newart select{height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink)}
+  .newart input:focus,.newart select:focus{border-color:var(--main);outline:none}
+  .newart select{appearance:none;-webkit-appearance:none;padding-right:34px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+  .newart .tool{height:48px;grid-column:1/-1}
+  @media(min-width:520px){.newart{grid-template-columns:minmax(0,1fr) auto auto}.newart .tool{grid-column:auto}}
+  .sadd{display:flex;gap:8px;margin-top:10px}
+  .sadd input{flex:1;height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+  .sadd input:focus{border-color:var(--main);outline:none}
+  .sadd .tool{height:48px}
+  .shint{font-size:13px;color:var(--mute);margin-top:6px}
+  </style>
+
+<style>
+.aisle{padding:18px 0 4px}
+.aisle h2{display:flex;align-items:center;gap:8px}
+.aisle h2 b{width:10px;height:10px;border-radius:50%;background:var(--c)}
+ul{list-style:none;margin:6px 0 0;padding:0}
+li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)}
+.chk{flex:none;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.chk span{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);display:grid;place-items:center;transition:.15s}
+li.done .chk span{background:var(--main);border-color:var(--main)}
+li.done .chk span::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.name{flex:1;overflow-wrap:anywhere}
+li span[data-toggle]{cursor:pointer;user-select:none;-webkit-user-select:none;align-self:stretch;display:flex;align-items:center}
+.from{display:block;font-size:13px;color:var(--mute)}
+li.done .name{text-decoration:line-through;color:var(--mute)}
+.qty{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+.del{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:22px;border-radius:10px}
+.del:hover{color:var(--red)}
+.edit{flex:1;height:40px;border:1px solid var(--main);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px}
+.empty{text-align:center;padding:56px 0;color:var(--mute)}
+.empty strong{display:block;font:700 22px Outfit,sans-serif;color:var(--ink);margin-bottom:4px}
+.lnk{display:block;margin:14px 0 0 auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:15px}
+.lnk:hover{color:var(--main)}
+.lnks{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
+.lnks .lnk{margin:0}
+.lnk.warn{color:var(--red);font-weight:600}
+</style>
+  <div id="list"></div>
+</main>
+<main class="wrap" id="view-add" hidden>
+  <section class="staples" id="staples"></section>
+</main>
+
+<style>
+.recipes{display:grid;gap:16px;padding:20px 0}
+.card{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.card>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 16px 10px;border-top:6px solid var(--main)}
+.card h3{font-size:24px}
+.card .sub{font-size:14px;color:var(--mute);margin-top:4px}
+.card ul{margin:0;padding:4px 8px}
+.card li{min-height:48px;gap:4px}
+.card li:last-child{border-bottom:0}
+.card label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-height:48px;padding-right:8px}
+.card input[type=checkbox]{width:22px;height:22px;accent-color:var(--main);margin:0 0 0 10px;flex:none}
+.rform{display:grid;gap:12px;padding:16px}
+.rform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.rform input,.rform textarea{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;background:var(--bg);font-weight:400}
+.rform input:focus,.rform textarea:focus{border-color:var(--main);outline:none}
+.rform .lbl{font-weight:600;font-size:14px;margin-bottom:4px}
+.rform .ings{margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:10px}
+.rform .ings li{min-height:44px;gap:4px;background:var(--bg);border-radius:10px}
+.grip{flex:none;width:40px;height:44px;border:0;background:none;color:var(--mute);cursor:grab;touch-action:none;display:grid;place-items:center;border-radius:8px}
+.grip svg{width:20px;height:20px;fill:currentColor}
+.rform .ings li.drag{position:relative;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18);background:var(--soft)}
+.rform .ings li.drag .grip{cursor:grabbing;color:var(--main)}
+.rform .ings li:last-child{border-bottom:0}
+.ingadd{display:flex;gap:8px}
+.ingadd input{flex:1;height:48px;padding:0 12px}
+.ingadd .tool{height:48px;flex:none}
+.rform .row{display:flex;gap:8px;flex-wrap:wrap}
+.rform small{font-weight:400;color:var(--mute)}
+</style>
+<main class="wrap" id="view-rezept" hidden>
+  <div class="recipes" id="recipes"></div>
+</main>
+
+<style>
+.toast{position:fixed;z-index:6;left:50%;bottom:104px;transform:translate(-50%,260px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:8px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.toast span{flex:1}
+.toast button{flex:none;min-height:40px;border:0;border-radius:8px;padding:0 12px;background:var(--main);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.toast button.ghost{background:transparent;color:var(--bg);text-decoration:underline}
+.toast{width:max-content}@media(max-width:480px){.toast{width:calc(100vw - 32px);font-size:14px}}
+.foot{height:130px;color:var(--mute);font-size:13px}
+</style>
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+.dwrap{display:flex;max-width:760px;margin:0 auto;padding-left:max(4vw,12px)}
+.fix{display:flex;flex:none;border-right:1px solid var(--line);margin:8px 0 10px;padding-right:4px}
+.dk.home{position:relative;width:82px}
+.fix .sep{flex:none;width:1px;background:var(--line);margin:0 4px}
+.dk.home b{position:absolute;top:6px;left:calc(50% + 10px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--main);color:#fff;font:600 12px/20px Inter,sans-serif;text-align:center}
+.dk.home b:empty{display:none}
+.dock .rail{flex:1;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:8px max(4vw,12px) 10px 8px;scrollbar-width:none}
+.fix .dk{padding-block:4px}
+.dock .rail::-webkit-scrollbar{display:none}
+.dk{flex:none;scroll-snap-align:start;width:84px;display:grid;justify-items:center;gap:4px;padding:4px 2px;border:0;background:none;cursor:pointer;border-radius:12px}
+.dk:hover{background:var(--soft)}
+.dk i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--main);border:2px solid transparent;transition:.15s}
+.dk.on i{background:var(--main);color:#fff}
+.dk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dk span{font-size:13px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk.add i{border:2px dashed var(--line);background:none;color:var(--mute)}
+.card{scroll-margin:16px 0 110px}
+</style>
+<nav class="dock" aria-label="Navigation"><div class="dwrap">
+  <div class="fix">
+  <button class="dk home" id="homeBtn" data-back type="button" aria-label="Meine Liste"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .5.3.8.8.8h11.4c.5 0 .8-.3.8-.8V9"/><path d="M10 20v-5.2c0-.5.3-.8.8-.8h2.4c.5 0 .8.3.8.8V20"/></svg></i><span>Liste</span><b id="homeCount"></b></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="dk home" id="addBtn" data-goadd type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h17l-1.9 10.1a1 1 0 0 1-1 .9H6.4a1 1 0 0 1-1-.9Z"/><path d="M8 9.5 10.5 4M16 9.5 13.5 4"/><path d="M12 12.5v5M9.5 15h5"/></svg></i><span>Hinzufügen</span></button>
+  </div>
+  <div class="rail" id="dock" role="group" aria-label="Rezepte"></div>
+</div></nav>
+
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button class="ghost" id="toListBtn" type="button" hidden>Zur Liste</button><button id="undoBtn" type="button">Rückgängig</button></div>
+<div class="foot" aria-hidden="true"></div>
+
+<script>
+{
+/* ========== 1. Konfiguration: Gänge (Ladenreihenfolge) & Stichwörter ========== */
+const AISLES = [
+  {id:'obst', name:'Obst & Gemüse', c:'#3f9b4f', k:'apfel äpfel banane birne tomate gurke salat zwiebel kartoffel möhre karotte paprika zitrone avocado beere traube spinat brokkoli knoblauch kräuter basilikum petersilie zucchini aubergine champignon pilz'},
+  {id:'brot', name:'Brot & Backwaren', c:'#c98a3a', k:'brot brötchen toast baguette croissant brezel'},
+  {id:'kuehl', name:'Milchprodukte', c:'#4f8fd6', k:'milch käse joghurt butter sahne quark ei eier frischkäse mozzarella parmesan hafermilch tofu schmand crème'},
+  {id:'fleisch', name:'Kühlregal', c:'#d6564f', k:'hähnchen huhn hack rind schwein wurst schinken lachs fisch salami speck'},
+  {id:'vorrat', name:'Vorrat', c:'#a07a52', k:'mehl zucker reis nudeln pasta spaghetti lasagneplatten öl essig salz pfeffer müsli haferflocken kaffee tee honig marmelade linsen bohnen tomatensoße passierte tomatenmark konserve brühe gewürz curry kokosmilch waschmittel weichspüler batterien pflaster tabletten glühbirne'},
+  {id:'tk', name:'Tiefkühl', c:'#6ab7c8', k:'tk tiefkühl pizza eis erbsen pommes'},
+  {id:'getraenke', name:'Getränke', c:'#8a6fd1', k:'wasser saft bier wein cola limo sprudel'},
+  {id:'bad', name:'Bad', c:'#3fa9a0', k:'zahnpasta zahnbürste zahnseide mundspülung duschgel shampoo spülung deo seife bodylotion handcreme gesichtscreme rasierer rasierklingen rasierschaum watte wattestäbchen taschentücher binden tampons slipeinlagen sonnencreme klopapier toilettenpapier wc-reiniger badreiniger feuchttücher'},
+  {id:'kueche', name:'Küche', c:'#d16fa6', k:'spülmittel spülmaschine tabs klarspüler küchenrolle küchenpapier müllbeutel schwamm spültuch spültücher allzweckreiniger glasreiniger entkalker alufolie frischhaltefolie backpapier gefrierbeutel'},
+  {id:'sonst', name:'Sonstiges', c:'#8a948e', k:''}
+];
+const STORE_KEY = 'einkaufsliste.v1';
+const UNITS = 'g|kg|ml|l|el|tl|stk|stück|pck|packung|dose|dosen|flasche|flaschen|bund|becher|zehe|zehen|prise|x';
+
+/* ========== 2. Zustand & Speicherung ========== */
+const uid = () => Math.random().toString(36).slice(2, 10);
+const seedItems = () => [
+  {id:uid(), name:'Milch', qty:'2', unit:'l', aisle:'kuehl', done:false},
+  {id:uid(), name:'Äpfel', qty:'1', unit:'kg', aisle:'obst', done:false},
+  {id:uid(), name:'Vollkornbrot', qty:'', unit:'', aisle:'brot', done:true},
+  {id:uid(), name:'Nudeln', qty:'500', unit:'g', aisle:'vorrat', done:false},
+  {id:uid(), name:'Spülmittel', qty:'', unit:'', aisle:'kueche', done:false}
+];
+const seedRecipes = () => [
+  {id:uid(), name:'Spaghetti Bolognese', ingredients:['500 g Spaghetti','400 g Rinderhack','1 Zwiebel','2 Zehen Knoblauch','1 Dose passierte Tomaten','2 EL Tomatenmark','Parmesan']},
+  {id:uid(), name:'Gemüsecurry', ingredients:['1 Dose Kokosmilch','2 Paprika','1 Zucchini','200 g Reis','2 EL Currypaste','Tofu']}
+];
+let state;
+try { state = JSON.parse(localStorage.getItem(STORE_KEY)); } catch {}
+if (!state) state = {items: seedItems(), history: {'Eier':5,'Bananen':4,'Joghurt':4,'Kaffee':3,'Tomaten':3,'Käse':2}};
+if (!state.recipes) state.recipes = seedRecipes();        // Migration für ältere Speicherstände
+// Migration: alte Kategorie „Drogerie & Haushalt“ neu zuordnen
+const fixAisles = () => state.items.forEach(i => { if (!AISLES.some(a => a.id === i.aisle)) i.aisle = guessAisle(i.name); });
+if (!state.stapleCats) state.stapleCats = {};              // manuell verschobene Artikel: {Artikeltext: Kategorie-ID}
+if (!state.staples) state.staples = ['Milch','Eier','Brot','Butter','Bananen','Joghurt','Käse','Kaffee','Mineralwasser','Klopapier'];
+fixAisles();
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
+
+/* ========== 3. Logik: Eingabe parsen, Gang erkennen, zusammenführen ========== */
+function guessAisle(name) {
+  // längstes passendes Stichwort gewinnt: „Tomatenmark“ → Vorrat statt „Tomate“ → Obst
+  const n = name.toLowerCase();
+  let best = 'sonst', len = 0;
+  for (const a of AISLES) for (const w of a.k.split(' ')) if (w && n.includes(w) && w.length > len) { best = a.id; len = w.length; }
+  return best;
+}
+// "2 Milch" · "500g Mehl" · "Eier x6" · "2 Zehen Knoblauch"
+function parse(raw) {
+  let s = raw.trim().replace(/^[-–•*]\s*/, '').replace(/\s+/g, ' '), qty = '', unit = '';
+  let m = s.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${UNITS})?\\.?\\s+(.+)$`, 'i'));
+  if (m) { qty = m[1].replace(',', '.'); unit = (m[2] || '').toLowerCase(); s = m[3]; }
+  else if ((m = s.match(/^(.+?)\s*x\s*(\d+)$/i))) { s = m[1]; qty = m[2]; }
+  if (unit === 'x') unit = '';
+  const name = s.charAt(0).toUpperCase() + s.slice(1);
+  return {id:uid(), name, qty, unit, aisle:guessAisle(name), done:false};
+}
+const findOnList = name => state.items.find(i => i.name.toLowerCase() === name.toLowerCase());
+// Fügt einen Artikel hinzu oder führt ihn mit einem vorhandenen zusammen (gleiche Einheit → Mengen addieren)
+function upsert(item, from) {
+  const same = findOnList(item.name);
+  if (same) {
+    if (item.qty && same.qty && same.unit === item.unit && !same.done) same.qty = String(+(+same.qty + +item.qty).toFixed(2));
+    else if (item.qty) Object.assign(same, {qty:item.qty, unit:item.unit});
+    same.done = false;
+    if (from && !(same.from || []).includes(from)) same.from = [...(same.from || []), from];
+  } else {
+    if (from) item.from = [from];
+    state.items.push(item);
+  }
+  state.history[item.name] = (state.history[item.name] || 0) + 1;
+}
+function addItems(text) {
+  text.split(/[,;\n]/).map(t => t.trim()).filter(Boolean).forEach(p => upsert(parse(p)));
+  commit();
+}
+
+/* ========== 4. Rückgängig & Hinweis ========== */
+let undoSnap = null, toastTimer;
+function snapshot(msg, showToList = false) {
+  undoSnap = JSON.stringify({items: state.items, recipes: state.recipes, history: state.history, staples: state.staples, stapleCats: state.stapleCats});
+  $('toastMsg').textContent = msg;
+  $('toListBtn').hidden = !showToList;
+  $('undoBtn').hidden = false;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
+}
+
+// Reiner Hinweis ohne Buttons
+function notify(msg) {
+  undoSnap = null;
+  $('toastMsg').textContent = msg;
+  $('toListBtn').hidden = $('undoBtn').hidden = true;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2500);
+}
+
+/* ========== 5. Darstellung ========== */
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtUnit = u => ['el', 'tl'].includes(u) ? u.toUpperCase() : u.length > 2 ? u[0].toUpperCase() + u.slice(1) : u;
+// Mengenangaben werden nicht angezeigt (Eingaben wie „2 Milch“ werden trotzdem sauber zu „Milch“)
+const fmtQty = () => '';
+let view = 'liste', editing = null, recipeForm = null; // recipeForm: null | 'new' | Rezept-ID
+
+function row(i) {
+  // Artikel sind fest: ein Tipp auf den Namen hakt ab, bearbeiten lässt er sich nicht
+  const label = `<span class="name" data-toggle="${esc(i.id)}">${esc(i.name)}</span><span class="qty" data-toggle="${esc(i.id)}">${esc(fmtQty(i))}</span>`;
+  return `<li class="${i.done ? 'done' : ''}">
+    <button class="chk" data-toggle="${esc(i.id)}" aria-label="${esc(i.name)} ${i.done ? 'zurücklegen' : 'abhaken'}"><span></span></button>
+    ${label}
+    <button class="del" data-del="${esc(i.id)}" aria-label="${esc(i.name)} löschen">×</button></li>`;
+}
+
+/* Stammliste: feste Auswahl, ein Tipp setzt den Artikel auf die Liste oder nimmt ihn wieder herunter */
+let staplesEdit = false;
+// Auswahl-Artikel, gruppiert nach Kategorie (Reihenfolge wie im Laden)
+const catOf = str => { const c = state.stapleCats[str]; return AISLES.some(a => a.id === c) ? c : guessAisle(parse(str).name); };
+function renderStaples() {
+  const status = s => { const i = findOnList(parse(s).name); return !i ? '' : i.done ? 'got' : 'on'; };
+  const chip = idx => {
+    const s = state.staples[idx], st = staplesEdit ? '' : status(s);
+    return `<button class="st ${st}" data-st="${idx}" aria-pressed="${st === 'on'}"
+      aria-label="${esc(s)}${staplesEdit ? ' entfernen' : st === 'on' ? ' von der Liste nehmen' : ' auf die Liste setzen'}">${esc(parse(s).name)}</button>`;
+  };
+  const groups = AISLES.map(a => ({a, idx: state.staples.map((s, i) => i).filter(i => catOf(state.staples[i]) === a.id)}))
+    .filter(g => g.idx.length)
+    .map(g => { g.idx.sort((x, y) => state.staples[x].localeCompare(state.staples[y], 'de')); return g; });
+  $('staples').className = 'staples' + (staplesEdit ? ' editing' : '');
+  $('staples').innerHTML = (staplesEdit ? `<div class="newart">
+      <label for="stInput" class="vh">Neuer Artikel</label>
+      <input id="stInput" placeholder="Neuer Artikel" enterkeyhint="enter" autocomplete="off">
+      <label for="stCat" class="vh">Kategorie</label>
+      <select id="stCat">${AISLES.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+      <button class="tool" data-st-add type="button">Hinzufügen</button></div>
+      <div class="shint" style="margin-bottom:14px">Artikel antippen, um ihn zu entfernen.</div>` : '')
+    + (groups.length ? groups.map(({a, idx}) => `
+      <div class="sgroup" data-cat="${a.id}"><h2 class="cat">${esc(a.name)}</h2>
+      <div class="sgrid">${idx.map(chip).join('')}</div></div>`).join('')
+      : '<div class="shint">Noch keine Artikel – über „Artikel bearbeiten“ legst du welche an.</div>')
+    + `<button class="lnk" data-st-edit type="button">${staplesEdit ? 'Fertig' : 'Artikel bearbeiten'}</button>`;
+}
+function removeStaple(idx) {
+  const str = state.staples[idx];
+  notify(`„${str}“ entfernt`);
+  state.staples.splice(idx, 1);
+  if (!state.staples.includes(str)) delete state.stapleCats[str];
+  commit();
+}
+
+let catTouched = false;                         // Kategorie von Hand gewählt?
+function addStaple() {
+  const v = $('stInput').value.trim(), cat = $('stCat').value;
+  if (!v) { $('stInput').focus(); return; }
+  for (const str of v.split(/[,;]/).map(x => x.trim()).filter(Boolean)) {
+    state.staples.push(str);
+    if (cat === guessAisle(parse(str).name)) delete state.stapleCats[str]; else state.stapleCats[str] = cat;
+  }
+  catTouched = false;
+  focusSel = '#stInput';
+  commit();
+}
+// Beim Tippen schlägt das Dropdown die passende Kategorie vor, solange man sie nicht selbst gewählt hat
+document.addEventListener('input', e => {
+  if (e.target.id === 'stInput' && !catTouched) $('stCat').value = guessAisle(parse(e.target.value || 'x').name);
+});
+document.addEventListener('change', e => { if (e.target.id === 'stCat') catTouched = true; });
+
+function renderList() {
+  const open = state.items.filter(i => !i.done), done = state.items.filter(i => i.done);
+  $('count').textContent = open.length ? `${open.length} offen` : state.items.length ? 'Alles erledigt' : '';
+  $('cartInfo').textContent = done.length ? `${done.length} abgehakt` : '';
+  $('progress').style.width = state.items.length ? (done.length / state.items.length * 100) + '%' : '0';
+
+  if (!state.items.length) {
+    $('list').innerHTML = `<div class="empty">Liste ist leer</div>`;
+  } else {
+    // Abgehakte bleiben an ihrer Position und werden nur durchgestrichen
+    $('list').innerHTML = `<section class="aisle"><ul>${state.items.map(row).join('')}</ul></section>`
+      + `<div class="lnks">${done.length ? `<button class="lnk" data-reset type="button">Haken zurücksetzen</button><button class="lnk" data-clear type="button">Abgehakte entfernen</button>` : ''}<button class="lnk" data-wipe type="button">Liste löschen</button></div>`;
+  }
+}
+
+// Entwurf des Formulars: {id, name, ingredients[]} – wird erst beim Speichern übernommen
+let draft = null, focusSel = null;
+function formCard() {
+  const items = draft.ingredients.map((ing, idx) => {
+    const p = parse(ing);
+    return `<li data-i="${idx}"><button type="button" class="grip" data-grip="${idx}" aria-label="${esc(p.name)} verschieben – ziehen oder Pfeiltasten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>
+      <span class="name">${esc(p.name)}</span><span class="qty">${esc(fmtQty(p))}</span>
+      <button type="button" class="del" data-ing-del="${idx}" aria-label="${esc(p.name)} entfernen">×</button></li>`;
+  }).join('');
+  return `<article class="card"><form class="rform" id="recipeForm">
+    <label>Name des Rezepts<input name="name" id="rName" required value="${esc(draft.name)}" placeholder="z. B. Ofengemüse mit Feta"></label>
+    <div><div class="lbl">Zutaten${draft.ingredients.length ? ` <small>(${draft.ingredients.length})</small>` : ''}</div>
+      ${items ? `<ul class="ings">${items}</ul>` : ''}
+      <div class="ingadd"><label for="ingInput" class="vh">Zutat</label>
+        <input id="ingInput" placeholder="z. B. Feta" enterkeyhint="enter" autocomplete="off">
+        <button type="button" class="tool" data-ing-add>Hinzufügen</button></div>
+    </div>
+    <div class="row"><button class="btn" type="submit">Speichern</button><button class="tool" type="button" data-cancel>Abbrechen</button></div>
+  </form></article>`;
+}
+function openForm(r) {
+  draft = r ? {id: r.id, name: r.name, ingredients: [...r.ingredients]} : {id: null, name: '', ingredients: []};
+  recipeForm = r ? r.id : 'new';
+  if (r) openRecipe = r.id;
+  focusSel = '#rName';
+  render();
+}
+/* Reihenfolge der Zutaten: am Griff ziehen (Maus/Finger) oder Pfeiltasten */
+function moveIngredient(from, to) {
+  if (to < 0 || to >= draft.ingredients.length || from === to) return;
+  draft.name = $('rName').value;
+  const [x] = draft.ingredients.splice(from, 1);
+  draft.ingredients.splice(to, 0, x);
+}
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip');
+  if (!g) return;
+  e.preventDefault();
+  const li = g.closest('li'), ul = li.parentElement;
+  let startY = e.clientY;
+  li.classList.add('drag');
+  g.setPointerCapture(e.pointerId);
+  const move = ev => {
+    let dy = ev.clientY - startY;
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    if (next && dy > next.offsetHeight / 2) { ul.insertBefore(next, li); startY += next.offsetHeight; dy -= next.offsetHeight; }
+    else if (prev && dy < -prev.offsetHeight / 2) { ul.insertBefore(li, prev); startY -= prev.offsetHeight; dy += prev.offsetHeight; }
+    li.style.transform = `translateY(${dy}px)`;
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', move);
+    g.removeEventListener('pointerup', up);
+    g.removeEventListener('pointercancel', up);
+    const order = [...ul.children].map(el => +el.dataset.i);
+    draft.name = $('rName').value;
+    draft.ingredients = order.map(i => draft.ingredients[i]);
+    render();
+  };
+  g.addEventListener('pointermove', move);
+  g.addEventListener('pointerup', up);
+  g.addEventListener('pointercancel', up);
+});
+document.addEventListener('keydown', e => {
+  const g = e.target.closest?.('.grip');
+  if (!g || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault();
+  const from = +g.dataset.grip, to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (to < 0 || to >= draft.ingredients.length) return;
+  moveIngredient(from, to);
+  focusSel = `[data-grip="${to}"]`;
+  render();
+});
+
+function addIngredient() {
+  const inp = $('ingInput'), v = inp.value.trim();
+  draft.name = $('rName').value;
+  if (v) draft.ingredients.push(...v.split(/[,;]/).map(s => s.trim()).filter(Boolean));
+  focusSel = '#ingInput';
+  render();
+}
+
+// Häkchen = Zutat steht auf der Einkaufsliste; Antippen setzt sie direkt drauf bzw. nimmt sie runter
+function recipeCard(r) {
+  if (recipeForm === r.id) return formCard();
+  return `<article class="card" id="r-${esc(r.id)}">
+    <ul>${r.ingredients.map((ing, idx) => {
+      const p = parse(ing), on = !!findOnList(p.name);
+      return `<li><label><input type="checkbox" data-pick="${esc(r.id)}" data-idx="${idx}" ${on ? 'checked' : ''}>
+        <span class="name">${esc(p.name)}</span><span class="qty">${esc(fmtQty(p))}</span></label></li>`;
+    }).join('')}</ul></article>`;
+}
+
+// Zeigt nur das geöffnete Rezept (oder das Formular für ein neues)
+function renderRecipe() {
+  const r = state.recipes.find(x => x.id === openRecipe);
+  const n = r ? r.ingredients.length : 0;
+  $('title').textContent = recipeForm === 'new' ? 'Neues Rezept' : r ? r.name : 'Rezept';
+  $('recipeMeta').textContent = recipeForm ? (recipeForm === 'new' ? 'Name und Zutaten eintragen' : 'Rezept bearbeiten')
+    : '';
+  $('ricons').hidden = !r || !!recipeForm;
+  $('ricons').innerHTML = r ? `
+    <button class="ic" data-redit="${esc(r.id)}" aria-label="Rezept bearbeiten" title="Bearbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button>
+    <button class="ic" data-rdel="${esc(r.id)}" aria-label="Rezept löschen" title="Löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : '';
+  $('recipes').innerHTML = recipeForm === 'new' ? formCard() : r ? recipeCard(r)
+    : `<div class="empty"><strong>Rezept nicht gefunden</strong>Wähle unten ein Rezept aus.</div>`;
+  const f = focusSel && document.querySelector(focusSel);
+  if (f) { f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest'}); }
+  focusSel = null;
+}
+
+/* Icons für die Rezeptleiste: erstes passendes Stichwort im Namen bestimmt das Icon */
+const ICONS = [
+  ['frühstück avocado brunch', '<path d="M5.2 20.2V11.6A3.4 3.4 0 0 1 3.5 8.6c0-3 3.6-5 8.5-5s8.5 2 8.5 5a3.4 3.4 0 0 1-1.7 3v8.6c0 .4-.3.8-.8.8H6c-.4 0-.8-.4-.8-.8Z"/><path d="M12 8.3c2.4 0 3.9 2.6 3.9 4.9S14.2 17.6 12 17.6s-3.9-2.1-3.9-4.4S9.6 8.3 12 8.3Z"/><circle cx="12" cy="13.9" r="1.6" fill="currentColor"/>'],
+  ['pizza flammkuchen', '<path d="M4 7.2c5-2.6 11-2.6 16 0L12.6 20.6a.7.7 0 0 1-1.2 0Z"/><path d="M5.3 9.6c4.3-2 9.1-2 13.4 0"/><circle cx="10" cy="11.8" r="1.1" fill="currentColor"/><circle cx="14" cy="12.6" r="1.1" fill="currentColor"/><circle cx="12" cy="16" r="1" fill="currentColor"/>'],
+  ['spaghetti nudel pasta lasagne penne tortellini tagliatelle carbonara bolognese pesto', '<g transform="translate(0.2 0.4) rotate(-35 12 12)"><path d="M4.6 3.6h11.6M7.3999999999999995 9.0h11.6M4.6 3.6l2.8 5.4"/><ellipse cx="17.599999999999998" cy="6.300000000000001" rx="1.2" ry="3.0500000000000003" transform="rotate(-27 17.599999999999998 6.300000000000001)"/><path d="M8.0 6.300000000000001h7.6" stroke-width="1.3"/><path d="M4.6 13.2h11.6M7.3999999999999995 18.6h11.6M4.6 13.2l2.8 5.4"/><ellipse cx="17.599999999999998" cy="15.899999999999999" rx="1.2" ry="3.0500000000000003" transform="rotate(-27 17.599999999999998 15.899999999999999)"/><path d="M8.0 15.899999999999999h7.6" stroke-width="1.3"/></g>'],
+  ['curry suppe eintopf chili ramen gulasch linsen', '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0Z"/><path d="M8 20.5h8"/><path d="M9 3.5c-.9.9.9 2.1 0 3.5M12 3c-.9.9.9 2.1 0 3.5M15 3.5c-.9.9.9 2.1 0 3.5"/>'],
+  ['salat bowl', '<path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0Z"/><path d="M7.5 12.5c-.6-2.8 1-5 3.5-5.2.3 2.2-1 4.4-3.5 5.2ZM12 12.5c.2-3.3 2.6-5.3 5.5-4.8-.4 2.6-2.6 4.6-5.5 4.8Z"/>'],
+  ['kuchen torte muffin waffel pfannkuchen dessert', '<path d="M4 20.5V12l16-3.5v12Z"/><path d="M4 20.5h16M4 12l9.5-6.5L20 8.5"/><path d="M4 15.5c1.8.9 3.4.1 5-.6s3.4-1.6 5.5-.8 3.3.4 5.5-.6"/><circle cx="14" cy="4.6" r="1.2" fill="currentColor"/>'],
+  ['fisch lachs thunfisch garnele', '<path d="M2.8 12c2.6-4.3 9.3-5.8 13.6-1.6L20.8 7v10l-4.4-3.4C12.1 17.8 5.4 16.3 2.8 12Z"/><circle cx="7.4" cy="11.1" r=".9" fill="currentColor"/><path d="M11 9.5c.7 1.6.7 3.4 0 5"/>'],
+  ['hähnchen huhn steak schnitzel braten burger fleisch frikadelle', '<path d="M16.8 3.6a4.5 4.5 0 0 1 3.6 3.6c.6 3.5-2.4 7-6.6 7.5l-2.4.3-3 3a2 2 0 1 1-2.6-2.6l3-3 .3-2.4c.5-4.2 4-7.2 7.7-6.4Z"/><path d="m5.4 18.6-1.4 1.6M5.8 17.8l-1.8-.4"/>'],
+  ['brot sandwich toast brötchen', '<path d="M4.5 20.5c-1-4.4-1.2-9.3 1.4-12.6C8.5 4.6 15.5 4.6 18.1 7.9c2.6 3.3 2.4 8.2 1.4 12.6Z"/><path d="M9 9.5l1.8 2M12.5 8.5l1.8 2M15.5 10l1 1.4"/>'],
+  ['gemüse ofen auflauf airfryer', '<path d="M14.8 9.2c-1.9-1.9-4.6-1.5-6.2.5L3.2 20.2a.5.5 0 0 0 .6.6l10.5-5.4c2-1.6 2.4-4.3.5-6.2Z"/><path d="M14.8 9.2c.4-2.6 2-4.4 4.7-4.4M14.8 9.2c1.9-1 4.3-.6 5.7.8M14.8 9.2c-.3-2.2-1.3-3.8-2.9-4.8"/><path d="m8.5 13.5 1.6 1.6M6.6 16.6l1.4 1.4"/>']
+];
+const POT = '<path d="M4.5 10h15v7.3a3.2 3.2 0 0 1-3.2 3.2H7.7a3.2 3.2 0 0 1-3.2-3.2Z"/><path d="M2.5 10h19M2.5 12.5h2M19.5 12.5h2"/><path d="M8.5 7h7M12 7V5"/>';
+const iconFor = name => {
+  const n = name.toLowerCase();
+  const hit = ICONS.find(([k]) => k.split(' ').some(w => n.includes(w)));
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${hit ? hit[1] : POT}</svg>`;
+};
+let openRecipe = null;
+function renderDock() {
+  const openN = state.items.filter(i => !i.done).length;
+  $('homeBtn').classList.toggle('on', view === 'liste');
+  $('homeBtn').setAttribute('aria-current', view === 'liste' ? 'page' : 'false');
+  $('addBtn').classList.toggle('on', view === 'add');
+  $('homeCount').textContent = openN ? (openN > 99 ? '99+' : openN) : '';
+  $('dock').innerHTML = state.recipes.map(r => `
+    <button class="dk${view === 'rezept' && recipeForm !== 'new' && openRecipe === r.id ? ' on' : ''}" data-open="${esc(r.id)}" title="${esc(r.name)}" ${view === 'rezept' && openRecipe === r.id ? 'aria-current="page"' : ''}>
+      <i>${iconFor(r.name)}</i><span>${esc(r.name)}</span></button>`).join('')
+    + `<button class="dk add${recipeForm === 'new' ? ' on' : ''}" data-open="new"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>Neu</span></button>`;
+}
+
+function render() {
+  renderDock();
+  for (const v of ['liste', 'add', 'rezept']) $('view-' + v).hidden = view !== v;
+  $('listHead').hidden = view !== 'liste';
+  $('addHead').hidden = view !== 'add';
+  $('recipeHead').hidden = view !== 'rezept';
+  $('trow').hidden = view === 'add';
+  if (view === 'liste') {
+    $('title').textContent = 'Einkaufsliste';
+    $('ricons').hidden = false;
+    $('ricons').innerHTML = `<button class="ic" data-copy aria-label="Liste kopieren" title="Liste kopieren"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg></button>`;
+    renderList();
+  } else if (view === 'add') {
+    $('title').textContent = 'Hinzufügen';
+    $('ricons').hidden = true;
+    renderStaples();
+  } else renderRecipe();
+  const ed = document.querySelector('[data-edit]');
+  if (ed) { ed.focus(); ed.select(); }
+  const fs = focusSel && document.querySelector(focusSel);
+  if (fs) fs.focus({preventScroll: true});
+  focusSel = null;
+}
+function commit() { save(); render(); }
+
+/* ========== 6. Ansicht wechseln: #liste · #neu · #r-<Rezept-ID> ========== */
+function setView(v, push = true) {
+  if (v === 'neu') { view = 'rezept'; if (recipeForm !== 'new') { draft = {id: null, name: '', ingredients: []}; recipeForm = 'new'; focusSel = '#rName'; } }
+  else if (v && v.startsWith('r-') && state.recipes.some(r => r.id === v.slice(2))) {
+    view = 'rezept';
+    if (openRecipe !== v.slice(2)) { recipeForm = null; draft = null; }
+    openRecipe = v.slice(2);
+  }
+  else { view = v === 'hinzufuegen' ? 'add' : 'liste'; recipeForm = null; draft = null; }
+  const h = '#' + (view === 'liste' ? 'liste' : view === 'add' ? 'hinzufuegen' : recipeForm === 'new' ? 'neu' : 'r-' + openRecipe);
+  if (push && location.hash !== h) history.replaceState(null, '', h);
+  render();
+  if (push) window.scrollTo({top: 0});
+}
+window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
+
+/* ========== 7. Ereignisse ========== */
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('addInput').value.trim();
+  if (!v) return;
+  const n = v.split(/[,;\n]/).filter(x => x.trim()).length;
+  notify(n === 1 ? `„${v}“ hinzugefügt` : `${n} Artikel hinzugefügt`);
+  addItems(v); $('addInput').value = ''; $('addInput').focus();
+});
+
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) {
+    setView(o.dataset.open === 'new' ? 'neu' : 'r-' + o.dataset.open);
+    return;
+  }
+  const s = e.target.closest('[data-st],[data-st-all],[data-st-edit],[data-st-add]');
+  if (s) {
+    const d = s.dataset;
+    if ('stEdit' in d) { staplesEdit = !staplesEdit; catTouched = false; if (staplesEdit) focusSel = '#stInput'; render(); }
+    else if ('stAdd' in d) addStaple();
+    else if ('stAll' in d) {
+      const todo = state.staples.filter(x => !findOnList(parse(x).name));
+      notify(`${todo.length} Stammartikel hinzugefügt`);
+      todo.forEach(x => upsert(parse(x))); commit();
+    }
+    else if (d.st) {
+      const name = state.staples[+d.st];
+      if (staplesEdit) { removeStaple(+d.st); return; }
+      const it = findOnList(parse(name).name);
+      if (it && !it.done) state.items = state.items.filter(x => x !== it);
+      else { const p = parse(name); p.aisle = catOf(name); upsert(p); }
+      commit();
+    }
+    return;
+  }
+  if (e.target.closest('[data-back]')) { setView('liste'); return; }
+  if (e.target.closest('[data-goadd]')) { setView('hinzufuegen'); focusSel = '#addInput'; render(); return; }
+  if (e.target.closest('[data-copy]')) { copyList(); return; }
+  const w = e.target.closest('[data-wipe]');
+  if (w) {
+    // ohne Rückgängig: erst nachfragen, zweiter Tipp innerhalb von 4 Sekunden löscht
+    if (!w.dataset.armed) { w.dataset.armed = '1'; w.textContent = 'Wirklich alles löschen?'; w.classList.add('warn'); setTimeout(() => { if (w.isConnected) { delete w.dataset.armed; w.textContent = 'Liste löschen'; w.classList.remove('warn'); } }, 4000); return; }
+    state.items = []; notify('Liste gelöscht'); commit(); return;
+  }
+  if (e.target.closest('[data-reset]')) { notify('Haken zurückgesetzt'); state.items.forEach(i => i.done = false); commit(); return; }
+  if (e.target.closest('[data-clear]')) { notify('Abgehakte entfernt'); state.items = state.items.filter(i => !i.done); commit(); return; }
+  const t = e.target.closest('[data-toggle],[data-del],[data-name],[data-redit],[data-rdel],[data-cancel],[data-ing-add],[data-ing-del]');
+  if (!t) return;
+  const d = t.dataset;
+  if ('ingAdd' in d) addIngredient();
+  else if (d.ingDel) { draft.name = $('rName').value; draft.ingredients.splice(+d.ingDel, 1); focusSel = '#ingInput'; render(); }
+  else if (d.toggle) { const i = state.items.find(x => x.id === d.toggle); i.done = !i.done; commit(); }
+  else if (d.del) { const i = state.items.find(x => x.id === d.del); notify(`„${i.name}“ gelöscht`); state.items = state.items.filter(x => x !== i); commit(); }
+  else if (d.redit) openForm(state.recipes.find(x => x.id === d.redit));
+  else if (d.rdel) { const r = state.recipes.find(x => x.id === d.rdel); snapshot(`Rezept „${r.name}“ gelöscht`); state.recipes = state.recipes.filter(x => x !== r); save(); setView('liste'); }
+  else if ('cancel' in d) { const wasNew = recipeForm === 'new'; recipeForm = null; draft = null; wasNew ? setView('liste') : render(); }
+});
+
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (!d.pick) return;
+  const r = state.recipes.find(x => x.id === d.pick);
+  const p = parse(r.ingredients[+d.idx]);
+  if (e.target.checked) upsert(p, r.name);
+  else {
+    const it = findOnList(p.name);
+    const others = (it?.from || []).filter(f => f !== r.name);
+    if (it && others.length) {
+      // auch für ein anderes Rezept vorgesehen: nur die Menge dieses Rezepts abziehen
+      if (p.qty && it.qty && p.unit === it.unit) it.qty = String(Math.max(0, +(+it.qty - +p.qty).toFixed(2)) || '');
+      it.from = others;
+    } else if (it) state.items = state.items.filter(x => x !== it);
+  }
+  commit();
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'recipeForm') return;
+  e.preventDefault();
+  // Eine noch nicht hinzugefügte Zutat in der Zeile wird beim Speichern mitgenommen
+  const pending = $('ingInput').value.trim();
+  if (pending) draft.ingredients.push(...pending.split(/[,;]/).map(s => s.trim()).filter(Boolean));
+  draft.name = $('rName').value.trim();
+  if (!draft.ingredients.length) { $('ingInput').placeholder = 'Mindestens eine Zutat eintragen'; $('ingInput').focus(); return; }
+  const data = {name: draft.name, ingredients: draft.ingredients};
+  const existing = state.recipes.find(r => r.id === draft.id);
+  if (existing) { Object.assign(existing, data); delete existing.servings; }
+  else { const id = uid(); state.recipes.unshift({id, ...data}); openRecipe = id; }
+  recipeForm = null; draft = null;
+  save(); setView('r-' + (existing ? existing.id : openRecipe));
+});
+// Enter in der Zutaten-Zeile fügt die Zutat hinzu, statt das Formular abzuschicken
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'ingInput' && e.key === 'Enter') { e.preventDefault(); addIngredient(); }
+  if ((e.target.id === 'stInput' || e.target.id === 'stCat') && e.key === 'Enter') { e.preventDefault(); addStaple(); }
+});
+
+function finishEdit(input, keep) {
+  const i = state.items.find(x => x.id === input.dataset.edit);
+  editing = null;
+  if (keep && i && input.value.trim()) { const p = parse(input.value); Object.assign(i, {name:p.name, qty:p.qty, unit:p.unit, aisle:p.aisle}); }
+  commit();
+}
+document.addEventListener('keydown', e => {
+  if (!e.target.dataset?.edit) return;
+  if (e.key === 'Enter') finishEdit(e.target, true);
+  if (e.key === 'Escape') finishEdit(e.target, false);
+});
+document.addEventListener('focusout', e => { if (e.target.dataset?.edit && editing) finishEdit(e.target, true); });
+
+$('undoBtn').addEventListener('click', () => {
+  if (undoSnap) { Object.assign(state, JSON.parse(undoSnap)); undoSnap = null; commit(); }
+  $('toast').classList.remove('show');
+});
+$('toListBtn').addEventListener('click', () => { $('toast').classList.remove('show'); setView('liste'); window.scrollTo({top: 0}); });
+async function copyList(btn) {
+  const text = state.items.filter(i => !i.done)
+    .map(i => `– ${i.name}${i.qty ? ' (' + fmtQty(i) + ')' : ''}`).join('\n');
+  let ok = true;
+  try { await navigator.clipboard.writeText(text || 'Liste ist leer'); } catch { ok = false; }
+  notify(ok ? 'Liste in die Zwischenablage kopiert' : 'Kopieren hier nicht möglich');
+}
+
+setView(location.hash.slice(1), false);
+}
+// Offline-Unterstützung (nur über http/https, z. B. GitHub Pages)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
